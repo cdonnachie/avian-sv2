@@ -103,7 +103,7 @@ Downstream, to miners:
   --pool-key <file>      the pool's authority private key, generated on first
                          run (default: ./avian-pool-authority-key)
   --coinbase-tag <text>  goes in the coinbase scriptSig
-                         (default: /avian-sv2/, at most 87 bytes)
+                         (default: /avian-sv2/, at most 83 bytes)
   --operator-fee <addr>  take a fee to this address, and the address
                          donations are paid to; omit for neither
   --operator-fee-bp <n>  the fee in hundredths of a percent (100 = 1%).

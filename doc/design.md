@@ -236,16 +236,17 @@ would be inviting something the pool cannot honour.
 `coinbase_prefix`, which is the BIP34 height push and which the node requires
 the scriptSig to start with.
 
-At most **87 bytes**, and refused at configuration time rather than when the
+At most **83 bytes**, and refused at configuration time rather than when the
 node rejects the block: the scriptSig limit is 2 to 100 bytes, the height push
-is up to 5, and this pool adds 8 bytes of extranonce. Taking the worst-case
-height means a tag accepted today cannot start failing years later. Getting
+is up to 5, and an extended channel adds 12 bytes of extranonce (see "The
+scriptSig, recounted" below). Taking the worst-case height means a tag accepted
+today cannot start failing years later. Getting
 this wrong is otherwise invisible until a block is found, which for a solo
 pool can be weeks: only then does the node refuse the submission and name a
 reason, and only through Avian's extension at that.
 
 ```
---coinbase-tag is 100 bytes and the most that always fits is 87
+--coinbase-tag is 100 bytes and the most that always fits is 83
 ```
 
 ### Submission rate limiting
