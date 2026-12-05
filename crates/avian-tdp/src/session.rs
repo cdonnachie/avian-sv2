@@ -10,7 +10,7 @@
 //! blocked in [`TdpSession::next_work`]. The submitter holds the connection's
 //! sending half, which shares no state with the receiving half.
 
-use std::net::SocketAddr;
+use std::net::{SocketAddr, ToSocketAddrs};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -46,6 +46,11 @@ pub const PROTOCOL_VERSION: u16 = 2;
 #[derive(Debug, Clone)]
 pub struct SessionConfig {
     pub addr: SocketAddr,
+    /// The name `addr` was looked up from, if it was a name. A reconnect looks
+    /// it up again first: a node recreated under the same name (a container
+    /// updated by Docker, say) usually comes back on a different address, and
+    /// retrying the old one would never reach it.
+    pub host: Option<String>,
     /// `None` is trust on first use. Verification is the default everywhere a
     /// key path is available.
     pub authority: Option<XOnlyPublicKey>,
@@ -59,6 +64,7 @@ impl SessionConfig {
     pub fn new(addr: SocketAddr, pow: PowType) -> Self {
         Self {
             addr,
+            host: None,
             authority: None,
             pow,
             // Room for one payout output plus a little slack, which is all a
@@ -696,13 +702,18 @@ impl ReconnectingSession {
     }
 
     fn establish(&mut self) -> Result<u32> {
-        let config = self.config.clone();
+        let mut config = self.config.clone();
         let slot = self.slot.clone();
         let mut attempts_used = 0;
         let session = reconnect::with_retry(
             &self.backoff,
             |attempt| {
                 attempts_used = attempt;
+                // A name that does not resolve right now keeps the last address,
+                // and the connection attempt below reports the failure.
+                if let Some(addr) = config.host.as_deref().and_then(lookup) {
+                    config.addr = addr;
+                }
                 // with_retry decides whether to try again: a refused
                 // SetupConnection or a certificate that does not verify fails
                 // the same way forever, and retrying would turn a
@@ -713,6 +724,11 @@ impl ReconnectingSession {
         )?;
         self.generation += 1;
         self.session = Some(session);
+        self.config.addr = config.addr;
         Ok(attempts_used)
     }
+}
+
+fn lookup(host: &str) -> Option<SocketAddr> {
+    host.to_socket_addrs().ok()?.next()
 }

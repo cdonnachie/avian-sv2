@@ -112,6 +112,7 @@ impl Rig {
         let pool = pool::spawn(
             PoolConfig {
                 node: node.sv2_addr(),
+                node_host: None,
                 node_authority: Some(node.authority()),
                 algorithms: algorithms.to_vec(),
                 server: ServerConfig {

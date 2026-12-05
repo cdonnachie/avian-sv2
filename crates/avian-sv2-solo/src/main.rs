@@ -35,6 +35,7 @@ use secp256k1::{Keypair, Secp256k1, SecretKey, XOnlyPublicKey};
 
 struct Options {
     node: SocketAddr,
+    node_host: Option<String>,
     mining_bind: SocketAddr,
     /// Read-only JSON, for a renderer to poll. `None` leaves it off, which is
     /// the default: a port nobody asked for should not exist.
@@ -213,6 +214,7 @@ fn run(options: Options) -> Result<(), String> {
     let handle = pool::spawn(
         PoolConfig {
             node: options.node,
+            node_host: options.node_host.clone(),
             node_authority: options.node_authority,
             algorithms: options.algorithms.clone(),
             server: ServerConfig {
@@ -632,6 +634,8 @@ fn parse_args() -> Result<Option<Options>, String> {
 
     let target = connect.unwrap_or_else(|| format!("127.0.0.1:{}", default_port(&chain)));
     let node = resolve(&target)?;
+    // An address needs no second look; a name may point somewhere new after the node restarts
+    let node_host = target.parse::<SocketAddr>().is_err().then(|| target.clone());
     let mining_bind = resolve(&mining_bind)?;
 
     let stats_bind = match &stats_bind {
@@ -696,6 +700,7 @@ fn parse_args() -> Result<Option<Options>, String> {
 
     Ok(Some(Options {
         node,
+        node_host,
         mining_bind,
         stats_bind,
         network,

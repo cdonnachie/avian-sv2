@@ -27,6 +27,9 @@ pub type WorkObserver = Arc<dyn Fn(PowType, &Work) + Send + Sync>;
 
 pub struct PoolConfig {
     pub node: SocketAddr,
+    /// The name `node` was looked up from, if any; looked up again on each
+    /// reconnect, so a node that comes back on a new address is found.
+    pub node_host: Option<String>,
     /// `None` is trust on first use for the node's certificate.
     pub node_authority: Option<XOnlyPublicKey>,
     pub algorithms: Vec<PowType>,
@@ -110,6 +113,7 @@ pub fn spawn(
     let mut sessions = Vec::new();
     for pow in &config.algorithms {
         let mut session_config = SessionConfig::new(config.node, *pow);
+        session_config.host = config.node_host.clone();
         session_config.authority = config.node_authority;
         session_config.coinbase_output_max_additional_size = config.coinbase_size;
         session_config.coinbase_output_max_additional_sigops = config.coinbase_sigops;
